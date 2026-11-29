@@ -7,7 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from users.models import User
 
 PASSWORD = "Kata-Sandi-Kuat-2026"
-REJECTED = ["Token tidak valid atau sudah dicabut."]
+REJECTED = ["Token is invalid or has been revoked."]
 
 
 class LogoutTests(APITestCase):
