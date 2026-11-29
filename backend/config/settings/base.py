@@ -3,6 +3,7 @@ Pengaturan bersama untuk semua lingkungan.
 Pengaturan khusus lingkungan ada di development.py dan production.py.
 """
 
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -86,10 +87,20 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# Saat menjalankan "manage.py test", batas throttling dilonggarkan supaya tes
+# yang memanggil endpoint yang sama berkali-kali tidak kena 429.
+TESTING = "test" in sys.argv
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.ScopedRateThrottle",),
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "1000/min" if TESTING else "5/min",
+        "register": "1000/min" if TESTING else "10/hour",
+        "password_reset": "1000/min" if TESTING else "5/hour",
+    },
 }
 
 SIMPLE_JWT = {
