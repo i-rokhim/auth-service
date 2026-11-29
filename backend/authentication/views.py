@@ -19,6 +19,7 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_scope = "register"
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -29,6 +30,7 @@ class RegisterView(generics.CreateAPIView):
 
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
+    throttle_scope = "login"
 
 
 class LogoutView(generics.GenericAPIView):
@@ -57,6 +59,7 @@ class PasswordResetRequestView(generics.GenericAPIView):
     serializer_class = PasswordResetRequestSerializer
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_scope = "password_reset"
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
