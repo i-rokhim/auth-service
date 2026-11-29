@@ -31,3 +31,9 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+
+    def save(self, *args, **kwargs):
+        # Email selalu disimpan huruf kecil, supaya "A@x.com" dan "a@x.com"
+        # tidak menjadi dua akun yang berbeda.
+        self.email = self.email.lower()
+        super().save(*args, **kwargs)

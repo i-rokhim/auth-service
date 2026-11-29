@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.token_blacklist.models import (
@@ -18,6 +18,17 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from users.models import User
 from users.serializers import UserSerializer
+
+# Password yang sangat panjang membuat proses hashing menyita waktu server.
+MAX_PASSWORD_LENGTH = 128
+
+
+def password_field():
+    return serializers.CharField(
+        write_only=True,
+        max_length=MAX_PASSWORD_LENGTH,
+        style={"input_type": "password"},
+    )
 
 
 class InvalidResetLink(APIException):
@@ -49,14 +60,18 @@ def send_reset_email(user):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        write_only=True,
-        style={"input_type": "password"},
-    )
+    password = password_field()
 
     class Meta:
         model = User
         fields = ("email", "name", "password")
+
+    def validate_email(self, value):
+        # Email disimpan huruf kecil, jadi cek duplikat tidak membedakan huruf.
+        email = value.lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("user with this email already exists.")
+        return email
 
     def validate(self, attrs):
         user = User(email=attrs["email"], name=attrs["name"])
@@ -76,6 +91,14 @@ class LoginSerializer(TokenObtainPairSerializer):
     """Login dengan email dan password; hasilnya ditambah data user."""
 
     def validate(self, attrs):
+        # Email disimpan huruf kecil, jadi dicocokkan dengan huruf kecil juga.
+        attrs[self.username_field] = attrs[self.username_field].lower()
+        # Password terlalu panjang tidak mungkin benar dan tidak perlu di-hash.
+        if len(attrs["password"]) > MAX_PASSWORD_LENGTH:
+            raise AuthenticationFailed(
+                self.error_messages["no_active_account"],
+                "no_active_account",
+            )
         data = super().validate(attrs)
         data["user"] = UserSerializer(self.user).data
         return data
@@ -87,7 +110,7 @@ class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField()
 
     def validate(self, attrs):
-        message = {"refresh": ["Token tidak valid atau sudah dicabut."]}
+        message = {"refresh": ["Token is invalid or has been revoked."]}
         try:
             token = RefreshToken(attrs["refresh"])
         except TokenError as error:
@@ -104,14 +127,8 @@ class LogoutSerializer(serializers.Serializer):
 class ChangePasswordSerializer(serializers.Serializer):
     """Ganti password user yang sedang login (T3.2, US-06)."""
 
-    old_password = serializers.CharField(
-        write_only=True,
-        style={"input_type": "password"},
-    )
-    new_password = serializers.CharField(
-        write_only=True,
-        style={"input_type": "password"},
-    )
+    old_password = password_field()
+    new_password = password_field()
 
     def validate_old_password(self, value):
         user = self.context["request"].user
@@ -154,10 +171,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
     uid = serializers.CharField()
     token = serializers.CharField()
-    new_password = serializers.CharField(
-        write_only=True,
-        style={"input_type": "password"},
-    )
+    new_password = password_field()
 
     def validate(self, attrs):
         try:
