@@ -39,9 +39,12 @@
     const notice = document.getElementById('notice');
     const button = form.querySelector('button');
 
-    // Pesan dari halaman Daftar.
-    if (new URLSearchParams(window.location.search).get('registered')) {
+    // Pesan dari halaman Daftar dan halaman Ganti password.
+    const query = new URLSearchParams(window.location.search);
+    if (query.get('registered')) {
       notice.textContent = 'Akun berhasil dibuat. Silakan masuk.';
+    } else if (query.get('changed')) {
+      notice.textContent = 'Password berhasil diganti. Silakan masuk dengan password baru.';
     }
 
     function firstMessage(data) {
