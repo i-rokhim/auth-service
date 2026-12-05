@@ -24,9 +24,12 @@ MAX_PASSWORD_LENGTH = 128
 
 
 def password_field():
+    # Password dipakai persis seperti yang diketik, spasi di awal dan akhir
+    # tidak dipangkas (ASVS 6.2.8).
     return serializers.CharField(
         write_only=True,
         max_length=MAX_PASSWORD_LENGTH,
+        trim_whitespace=False,
         style={"input_type": "password"},
     )
 
@@ -89,6 +92,18 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 class LoginSerializer(TokenObtainPairSerializer):
     """Login dengan email dan password; hasilnya ditambah data user."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Kolom password bawaan simplejwt memangkas spasi di awal dan akhir.
+        # Diganti supaya password dibandingkan persis seperti yang diketik
+        # (ASVS 6.2.8). Tanpa max_length: password terlalu panjang ditangani
+        # di validate() sebagai login gagal.
+        self.fields["password"] = serializers.CharField(
+            write_only=True,
+            trim_whitespace=False,
+            style={"input_type": "password"},
+        )
 
     def validate(self, attrs):
         # Email disimpan huruf kecil, jadi dicocokkan dengan huruf kecil juga.
