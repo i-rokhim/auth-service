@@ -92,6 +92,11 @@ STATIC_URL = "static/"
 # yang memanggil endpoint yang sama berkali-kali tidak kena 429.
 TESTING = "test" in sys.argv
 
+# Saat tes berjalan, password di-hash dengan hasher 1 putaran supaya tes tidak
+# menunggu hashing yang sengaja lambat. Di luar tes, bawaan Django yang dipakai.
+if TESTING:
+    PASSWORD_HASHERS = ["config.fast_hashers.FastPBKDF2PasswordHasher"]
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
