@@ -15,14 +15,19 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
     path("api/v1/auth/", include("authentication.urls")),
     path("api/v1/auth/", include("users.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]
+
+# Halaman /admin/ hanya dipasang bila ADMIN_ENABLED bernilai True (G6, T7.2).
+# Di production nilainya False, jadi tidak ada jalur login kedua tanpa throttling.
+if getattr(settings, "ADMIN_ENABLED", True):
+    urlpatterns.insert(0, path("admin/", admin.site.urls))
