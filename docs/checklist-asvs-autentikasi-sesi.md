@@ -1,6 +1,6 @@
 # Checklist OWASP ASVS: autentikasi dan sesi (T6.4)
 
-Dibuat 3 Desember 2026. Standar: OWASP ASVS v5.0.0 (Mei 2025), bab V6 Autentikasi, V7 Manajemen Sesi, dan V9 Token Mandiri (JWT). Target: Level 1, ditambah butir Level 2 yang relevan. Butir Level 3 tidak dinilai.
+Dibuat 3 Desember 2026, diperbarui 5 Desember 2026 untuk celah G6 (T7.2). Standar: OWASP ASVS v5.0.0 (Mei 2025), bab V6 Autentikasi, V7 Manajemen Sesi, dan V9 Token Mandiri (JWT). Target: Level 1, ditambah butir Level 2 yang relevan. Butir Level 3 tidak dinilai.
 
 Teks persyaratan V9 dibaca dari repositori resmi OWASP. Teks V6 dan V7 dibaca dari terjemahan Jepang ASVS 5.0 yang memuat nomor dan levelnya, lalu ditulis ulang di sini dalam bahasa Indonesia. Rujukan resmi memakai format `v5.0.0-bab.bagian.butir`. Di tabel nomor ditulis tanpa awalan itu supaya ringkas.
 
@@ -11,8 +11,8 @@ Status: **Terpenuhi**, **Sebagian**, **Belum**, **Celah** (ada kekurangan nyata)
 ## Ringkasan
 
 - Level 1: 23 butir. 16 terpenuhi, 3 sebagian, 1 celah (G5), 2 dicek di T6.5, 1 tidak berlaku.
-- Level 2: 24 butir yang relevan. 6 terpenuhi, 5 sebagian, 7 belum, 1 celah (G6), 1 dicek di T6.5, 4 tidak berlaku.
-- Celah yang diperbaiki segera: G5 di T6.7. Sisanya dijadwalkan atau menjadi keputusan yang dicatat (lihat "Celah dan tindak lanjut").
+- Level 2: 24 butir yang relevan. 8 terpenuhi, 5 sebagian, 6 belum, tidak ada celah, 1 dicek di T6.5, 4 tidak berlaku.
+- Celah yang diperbaiki segera: G5 di T6.7 dan G6 di T7.2. Sisanya dijadwalkan atau menjadi keputusan yang dicatat (lihat "Celah dan tindak lanjut").
 
 ## Level 1
 
@@ -27,7 +27,7 @@ Status: **Terpenuhi**, **Sebagian**, **Belum**, **Celah** (ada kekurangan nyata)
 | 6.2.6 | Kolom password disamarkan, boleh ditampilkan sementara | Cek di T6.5 | Bagian frontend. |
 | 6.2.7 | Tempel dan pengelola password diizinkan | Cek di T6.5 | Bagian frontend. |
 | 6.2.8 | Password diverifikasi persis seperti yang diketik | Celah (G5) | `password_field()` tidak mematikan `trim_whitespace`, dan nilainya `True` (dibuktikan lewat `manage.py shell`), jadi spasi di awal dan akhir dipangkas. |
-| 6.3.1 | Kontrol terhadap credential stuffing dan brute force berjalan sesuai dokumen | Sebagian (G6) | Throttling tiga endpoint teruji (`test_login_is_throttled_after_the_limit`, `test_register_is_throttled_after_the_limit`, `test_password_reset_request_is_throttled_after_the_limit`). Halaman login `/admin/` di luar throttling. Cache throttling per proses server (cache bersama dan NUM_PROXIES di Fase 7). |
+| 6.3.1 | Kontrol terhadap credential stuffing dan brute force berjalan sesuai dokumen | Sebagian | Throttling tiga endpoint teruji (`test_login_is_throttled_after_the_limit`, `test_register_is_throttled_after_the_limit`, `test_password_reset_request_is_throttled_after_the_limit`). Di production halaman login `/admin/` dinonaktifkan (`test_admin_is_gone_when_disabled`), jadi hanya jalur API yang ada. Sisanya: cache throttling per proses server (cache bersama dan NUM_PROXIES di Fase 7). |
 | 6.3.2 | Tidak ada akun bawaan | Terpenuhi | Kode tidak membawa akun bawaan, superuser dibuat manual. Dicek lagi di T7.10 untuk server production. |
 | 6.4.1 | Kode aktivasi buatan sistem acak dan cepat kedaluwarsa | Terpenuhi | Tautan reset dibuat generator token Django, berlaku 1 jam, dan sekali pakai: `test_link_lifetime_is_one_hour`, `test_expired_link_is_rejected`, `test_same_link_cannot_be_used_twice`. Tidak ada password awal buatan sistem. |
 | 6.4.2 | Tanpa petunjuk password atau pertanyaan rahasia | Terpenuhi | Model `User` tidak punya kolom seperti itu. |
@@ -47,13 +47,13 @@ Status: **Terpenuhi**, **Sebagian**, **Belum**, **Celah** (ada kekurangan nyata)
 | Butir | Persyaratan (ringkas) | Status | Bukti |
 |---|---|---|---|
 | 6.1.2 | Daftar kata konteks untuk password terdokumentasi | Belum | Tidak ada daftar. |
-| 6.1.3 | Jalur autentikasi ganda terdokumentasi dan konsisten | Belum (G6) | Ada dua jalur: API JWT dan halaman `/admin/` (sesi Django). Belum didokumentasikan. |
+| 6.1.3 | Jalur autentikasi ganda terdokumentasi dan konsisten | Terpenuhi | Ada dua jalur: API JWT dan halaman `/admin/` (sesi Django). Keduanya didokumentasikan di bagian "Jalur autentikasi". Di production hanya jalur API yang ada. |
 | 6.2.9 | Password 64 karakter atau lebih diizinkan | Terpenuhi | Batas 128 karakter, `test_password_of_exactly_the_limit_is_accepted`. |
 | 6.2.10 | Tanpa penggantian password berkala | Terpenuhi | Tidak ada kedaluwarsa password di pengaturan. |
 | 6.2.11 | Cegah password yang mudah ditebak lewat kata konteks | Sebagian | `UserAttributeSimilarityValidator` aktif dan teruji untuk email (`test_new_password_similar_to_email_is_rejected`). Kemiripan dengan nama belum diuji, dan belum dibuktikan apakah validator bawaan memeriksa kolom `name`. |
 | 6.2.12 | Cek password yang sudah bocor | Belum (G9) | Tidak ada pemeriksaan daftar password bocor. |
 | 6.3.3 | Autentikasi multi-faktor | Belum | Di luar versi 1. |
-| 6.3.4 | Tidak ada jalur autentikasi tak terdokumentasi, kontrol konsisten | Celah (G6) | `path("admin/", admin.site.urls)` terpasang di `config/urls.py` tanpa throttling. |
+| 6.3.4 | Tidak ada jalur autentikasi tak terdokumentasi, kontrol konsisten | Terpenuhi | Di production `/admin/` tidak dipasang (`ADMIN_ENABLED = False` di `config/settings/production.py`), teruji di `test_admin_is_gone_when_disabled` dan `test_api_still_works_when_admin_is_disabled`. Di development `/admin/` aktif tanpa throttling dan tercatat di bagian "Jalur autentikasi". |
 | 6.4.3 | Reset password tidak menembus MFA | Tidak berlaku | Belum ada MFA. |
 | 6.4.4 | Pemulihan faktor MFA yang hilang | Tidak berlaku | Belum ada MFA. |
 | 6.5.1 | Kode atau tautan lewat jalur lain hanya sekali pakai | Terpenuhi | `test_same_link_cannot_be_used_twice` |
@@ -71,6 +71,17 @@ Status: **Terpenuhi**, **Sebagian**, **Belum**, **Celah** (ada kekurangan nyata)
 | 9.2.3 | Hanya menerima token yang ditujukan untuk layanan ini (audience) | Belum (G10) | Token tidak punya klaim audience. |
 | 9.2.4 | Pembatasan audience bila satu kunci dipakai untuk banyak audience | Tidak berlaku | Saat ini satu layanan dan satu kunci. Relevan lagi bila beberapa aplikasi memakai Auth Service (T8.3). |
 
+## Jalur autentikasi
+
+Layanan ini punya dua jalur login. Keduanya tercatat di sini (butir 6.1.3 dan 6.3.4).
+
+| Jalur | Mekanisme | Development | Production | Pembatasan percobaan |
+|---|---|---|---|---|
+| API (`/api/v1/auth/`) | JWT: access 15 menit, refresh 7 hari | Aktif | Aktif | Login 5 per menit, registrasi 10 per jam, reset password 5 per jam per IP |
+| Halaman admin (`/admin/`) | Sesi Django (cookie sesi) | Aktif, hanya di komputer sendiri | Dinonaktifkan: jalurnya tidak dipasang dan menjawab 404 | Tidak ada. Karena itu dimatikan di production. |
+
+Pengaturannya: `config/urls.py` memasang `/admin/` hanya bila `ADMIN_ENABLED` bernilai `True` (bawaannya `True`). `config/settings/production.py` mengisinya `False`. Frontend hanya memakai jalur API.
+
 ## Celah dan tindak lanjut
 
 Kode G1 sampai G4 ada di `docs/pemetaan-acceptance-criteria.md` (T6.1).
@@ -78,7 +89,7 @@ Kode G1 sampai G4 ada di `docs/pemetaan-acceptance-criteria.md` (T6.1).
 | Kode | Butir | Celah | Tindak lanjut |
 |---|---|---|---|
 | G5 | 6.2.8 (L1) | `trim_whitespace=True` di `password_field()`: spasi awal dan akhir password dipangkas di register, login, ganti password, dan reset password. | T6.7: matikan `trim_whitespace` di `password_field()` dan tambah tes di keempat endpoint. |
-| G6 | 6.3.1 (L1), 6.1.3 dan 6.3.4 (L2) | `/admin/` adalah jalur login kedua tanpa throttling dan tanpa dokumentasi. | T7.2: di production nonaktifkan atau batasi `/admin/`. Di development dibiarkan. Dokumentasikan kedua jalur. |
+| G6 | 6.3.1 (L1), 6.1.3 dan 6.3.4 (L2) | `/admin/` adalah jalur login kedua tanpa throttling dan tanpa dokumentasi. | Selesai di T7.2: `/admin/` dinonaktifkan di production (`ADMIN_ENABLED = False`) dan dibiarkan aktif di development. Kedua jalur didokumentasikan di bagian "Jalur autentikasi". |
 | G7 | 7.4.1 (L1) | Access token tetap berlaku sampai 15 menit setelah logout. | Keputusan 3.4 tetap. Tertulis di dokumentasi dan teruji. |
 | G8 | 7.3.1, 7.1.1 (L2) | Tidak ada timeout tidak aktif karena refresh token tidak dirotasi. | Fase 9, bersama peninjauan rotasi refresh token dan cookie httpOnly. |
 | G9 | 6.2.11, 6.2.12 (L2) | Tidak ada daftar kata konteks dan tidak ada pemeriksaan password bocor. | Di luar versi 1. |

@@ -85,7 +85,10 @@ class CorsDevelopmentTests(TestCase):
 class ProductionSettingsTests(SimpleTestCase):
     def load(self, remove=(), **env):
         """Memuat production.py dengan environment variable yang diatur tes."""
-        values = {"DJANGO_SECRET_KEY": "kunci-hanya-untuk-tes"}
+        values = {
+            "DJANGO_SECRET_KEY": "kunci-hanya-untuk-tes",
+            "DATABASE_URL": "postgres://pengguna:sandi@db.contoh.com:5432/authdb",
+        }
         values.update(env)
         patcher = mock.patch.dict(os.environ, values)
         patcher.start()
