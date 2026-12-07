@@ -2,7 +2,12 @@
 // Bergantung pada auth.js (objek Auth), jadi dimuat sesudahnya.
 
 const Api = (() => {
-  const BASE_URL = 'http://localhost:8000/api/v1';
+  // Alamat backend dipilih dari tempat halaman dibuka: di komputer sendiri
+  // memakai server lokal, di internet memakai backend di Vercel.
+  const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+  const BASE_URL = LOCAL_HOSTS.includes(window.location.hostname)
+    ? 'http://localhost:8000/api/v1'
+    : 'https://auth-service-auth21.vercel.app/api/v1';
 
   async function readBody(response) {
     const text = await response.text();
