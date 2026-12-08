@@ -3,13 +3,13 @@ import os
 import dj_database_url
 
 from .base import *
-from .base import BASE_DIR, MIDDLEWARE
+from .base import BASE_DIR, INSTALLED_APPS, MIDDLEWARE
 
 DEBUG = False
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h]
 
-# Halaman /admin/ dimatikan di production (G6, T7.2). Render gratis tidak punya
+# Halaman /admin/ dimatikan di production (G6, T7.2). Vercel tidak punya
 # shell, jadi superuser dan data admin dikelola dari komputer sendiri.
 ADMIN_ENABLED = False
 
@@ -38,6 +38,15 @@ DATABASES = {
     )
 }
 
+# Email production dikirim lewat API Brevo (HTTPS), bukan SMTP, karena SMTP
+# diblokir di banyak host. BREVO_API_KEY dan DJANGO_DEFAULT_FROM_EMAIL wajib
+# diisi: bila kosong, aplikasi gagal start. Alamat pengirim harus sudah
+# berstatus Verified di Brevo (T7.7).
+INSTALLED_APPS = [*INSTALLED_APPS, "anymail"]
+EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+ANYMAIL = {"BREVO_API_KEY": os.environ["BREVO_API_KEY"]}
+DEFAULT_FROM_EMAIL = f"Auth Service <{os.environ['DJANGO_DEFAULT_FROM_EMAIL']}>"
+
 # File statis dilayani WhiteNoise, ditaruh tepat setelah SecurityMiddleware.
 _SECURITY = "django.middleware.security.SecurityMiddleware"
 _after_security = MIDDLEWARE.index(_SECURITY) + 1
@@ -54,7 +63,7 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
-# Render mengakhiri HTTPS di proxy dan meneruskan permintaan lewat HTTP biasa
+# Vercel mengakhiri HTTPS di proxy dan meneruskan permintaan lewat HTTP biasa
 # dengan header X-Forwarded-Proto. Pengalihan ke HTTPS bisa dimatikan lewat
 # environment variable bila perlu (dicek di T7.5).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
