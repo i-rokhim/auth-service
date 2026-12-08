@@ -20,6 +20,7 @@ PRODUCTION_MODULE = "config.settings.production"
 BASE_ENV = {
     "DJANGO_SECRET_KEY": "test-secret-key",
     "DATABASE_URL": "postgres://user:pass@db.example.com:5432/authdb?sslmode=require",
+    "DJANGO_FRONTEND_URL": "https://app.example.com",
 }
 
 
@@ -85,9 +86,17 @@ class ProductionSettingsTests(SimpleTestCase):
         module = self.load(DJANGO_ALLOWED_HOSTS="api.example.com,auth.example.com")
         self.assertEqual(module.ALLOWED_HOSTS, ["api.example.com", "auth.example.com"])
 
+    def test_frontend_url_comes_from_environment(self):
+        module = self.load(DJANGO_FRONTEND_URL="https://web.example.com")
+        self.assertEqual(module.FRONTEND_URL, "https://web.example.com")
+
+    def test_frontend_url_trailing_slash_is_removed(self):
+        module = self.load(DJANGO_FRONTEND_URL="https://web.example.com/")
+        self.assertEqual(module.FRONTEND_URL, "https://web.example.com")
+
     def test_missing_required_variable_is_refused(self):
         self.addCleanup(sys.modules.pop, PRODUCTION_MODULE, None)
-        for name in ("DJANGO_SECRET_KEY", "DATABASE_URL"):
+        for name in ("DJANGO_SECRET_KEY", "DATABASE_URL", "DJANGO_FRONTEND_URL"):
             with self.subTest(name=name), mock.patch.dict(os.environ, BASE_ENV):
                 os.environ.pop(name)
                 sys.modules.pop(PRODUCTION_MODULE, None)

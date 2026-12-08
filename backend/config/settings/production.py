@@ -22,6 +22,12 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+# Alamat frontend untuk tautan di email (reset password). Wajib diisi di
+# production: bila kosong, aplikasi gagal start supaya tautan tidak diam-diam
+# mengarah ke localhost. Garis miring di akhir dibuang karena kode email
+# menambahkan /reset-password.html sesudahnya.
+FRONTEND_URL = os.environ["DJANGO_FRONTEND_URL"].rstrip("/")
+
 # Database dari DATABASE_URL (PostgreSQL di Neon). Koneksi dicek sebelum dipakai
 # karena Neon menidurkan komputenya setelah 5 menit tanpa aktivitas.
 DATABASES = {
