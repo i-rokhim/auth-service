@@ -21,6 +21,8 @@ BASE_ENV = {
     "DJANGO_SECRET_KEY": "test-secret-key",
     "DATABASE_URL": "postgres://user:pass@db.example.com:5432/authdb?sslmode=require",
     "DJANGO_FRONTEND_URL": "https://app.example.com",
+    "BREVO_API_KEY": "test-brevo-key",
+    "DJANGO_DEFAULT_FROM_EMAIL": "noreply@example.com",
 }
 
 
@@ -94,9 +96,30 @@ class ProductionSettingsTests(SimpleTestCase):
         module = self.load(DJANGO_FRONTEND_URL="https://web.example.com/")
         self.assertEqual(module.FRONTEND_URL, "https://web.example.com")
 
+    def test_email_is_sent_through_brevo_api(self):
+        module = self.load()
+        self.assertEqual(module.EMAIL_BACKEND, "anymail.backends.brevo.EmailBackend")
+        self.assertIn("anymail", module.INSTALLED_APPS)
+
+    def test_brevo_api_key_comes_from_environment(self):
+        module = self.load(BREVO_API_KEY="kunci-palsu-lain")
+        self.assertEqual(module.ANYMAIL["BREVO_API_KEY"], "kunci-palsu-lain")
+
+    def test_default_from_email_uses_verified_address(self):
+        module = self.load(DJANGO_DEFAULT_FROM_EMAIL="pengirim@example.com")
+        self.assertEqual(
+            module.DEFAULT_FROM_EMAIL, "Auth Service <pengirim@example.com>"
+        )
+
     def test_missing_required_variable_is_refused(self):
         self.addCleanup(sys.modules.pop, PRODUCTION_MODULE, None)
-        for name in ("DJANGO_SECRET_KEY", "DATABASE_URL", "DJANGO_FRONTEND_URL"):
+        for name in (
+            "DJANGO_SECRET_KEY",
+            "DATABASE_URL",
+            "DJANGO_FRONTEND_URL",
+            "BREVO_API_KEY",
+            "DJANGO_DEFAULT_FROM_EMAIL",
+        ):
             with self.subTest(name=name), mock.patch.dict(os.environ, BASE_ENV):
                 os.environ.pop(name)
                 sys.modules.pop(PRODUCTION_MODULE, None)

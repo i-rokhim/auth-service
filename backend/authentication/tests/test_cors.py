@@ -89,6 +89,8 @@ class ProductionSettingsTests(SimpleTestCase):
             "DJANGO_SECRET_KEY": "kunci-hanya-untuk-tes",
             "DATABASE_URL": "postgres://pengguna:sandi@db.contoh.com:5432/authdb",
             "DJANGO_FRONTEND_URL": "https://app.contoh.pages.dev",
+            "BREVO_API_KEY": "kunci-brevo-hanya-untuk-tes",
+            "DJANGO_DEFAULT_FROM_EMAIL": "noreply@contoh.com",
         }
         values.update(env)
         patcher = mock.patch.dict(os.environ, values)

@@ -21,3 +21,9 @@ whitenoise==6.12.0
 dj-database-url==3.1.2
 psycopg==3.3.9
 psycopg-binary==3.3.9
+django-anymail==15.3
+requests==2.34.2
+urllib3==2.8.0
+idna==3.21
+charset_normalizer==3.5.3
+certifi==2026.11.20
