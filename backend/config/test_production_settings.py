@@ -111,6 +111,21 @@ class ProductionSettingsTests(SimpleTestCase):
             module.DEFAULT_FROM_EMAIL, "Auth Service <pengirim@example.com>"
         )
 
+    def test_cache_is_shared_database_cache(self):
+        cache = self.load().CACHES["default"]
+        self.assertEqual(
+            cache["BACKEND"], "django.core.cache.backends.db.DatabaseCache"
+        )
+        self.assertEqual(cache["LOCATION"], "throttle_cache")
+
+    def test_throttling_trusts_one_proxy(self):
+        self.assertEqual(self.load().REST_FRAMEWORK["NUM_PROXIES"], 1)
+
+    def test_throttle_rates_are_kept(self):
+        rates = self.load().REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+        for scope in ("login", "register", "password_reset"):
+            self.assertIn(scope, rates)
+
     def test_missing_required_variable_is_refused(self):
         self.addCleanup(sys.modules.pop, PRODUCTION_MODULE, None)
         for name in (
