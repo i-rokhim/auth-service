@@ -3,7 +3,7 @@ import os
 import dj_database_url
 
 from .base import *
-from .base import BASE_DIR, INSTALLED_APPS, MIDDLEWARE
+from .base import BASE_DIR, INSTALLED_APPS, MIDDLEWARE, REST_FRAMEWORK
 
 DEBUG = False
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
@@ -37,6 +37,23 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+
+# Cache bersama untuk pembatas laju (throttling) DRF. Backend berjalan
+# serverless di Vercel: tiap permintaan bisa dilayani proses berbeda, jadi cache
+# di memori (bawaan Django) tidak mengumpulkan hitungan. Hitungan disimpan di
+# tabel database. Tabelnya dibuat sekali dari komputer sendiri dengan
+# `python manage.py createcachetable` (T7.8), sebelum kode ini dideploy.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "throttle_cache",
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
+}
+
+# Vercel ada satu lapis di depan Django dan menimpa X-Forwarded-For dengan IP
+# klien, jadi throttling membaca alamat terakhir di header itu (T7.8).
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": 1}
 
 # Email production dikirim lewat API Brevo (HTTPS), bukan SMTP, karena SMTP
 # diblokir di banyak host. BREVO_API_KEY dan DJANGO_DEFAULT_FROM_EMAIL wajib
