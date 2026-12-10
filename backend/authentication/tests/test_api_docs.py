@@ -8,7 +8,7 @@ BASE = "/api/v1/auth"
 EXPECTED_RESPONSES = {
     (f"{BASE}/register/", "post"): {"201", "400", "429"},
     (f"{BASE}/login/", "post"): {"200", "401", "429"},
-    (f"{BASE}/token/refresh/", "post"): {"200", "401"},
+    (f"{BASE}/token/refresh/", "post"): {"200", "400", "401"},
     (f"{BASE}/logout/", "post"): {"204", "400", "401"},
     (f"{BASE}/password/change/", "post"): {"204", "400", "401"},
     (f"{BASE}/password/reset/request/", "post"): {"200", "400", "429"},
@@ -59,6 +59,14 @@ class ApiDocsTests(TestCase):
             with self.subTest(operation=key):
                 actual = set(self.operations()[key]["responses"])
                 self.assertEqual(actual, expected)
+
+    def test_refresh_without_token_returns_the_documented_400(self):
+        response = self.client.post(
+            reverse("token-refresh"), {}, content_type="application/json"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("refresh", response.json())
 
     def test_profile_has_no_put_operation(self):
         item = self.schema["paths"][f"{BASE}/profile/"]
