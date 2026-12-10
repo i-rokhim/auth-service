@@ -410,6 +410,14 @@ class PasswordResetConfirmView(generics.GenericAPIView):
                     ),
                 ],
             ),
+            400: error_response(
+                "Kolom refresh tidak dikirim atau kosong. Pesan dikelompokkan "
+                "per kolom.",
+                OpenApiExample(
+                    "Refresh token tidak dikirim",
+                    value={"refresh": ["This field is required."]},
+                ),
+            ),
             401: OpenApiResponse(
                 response=inline_serializer(
                     name="RefreshError",
