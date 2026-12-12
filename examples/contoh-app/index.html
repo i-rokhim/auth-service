@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aplikasi contoh</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Aplikasi contoh</h1>
+    <p class="hint">Aplikasi kecil ini memakai Auth Service untuk masuk. Ia tidak menyimpan password.</p>
+
+    <section id="login-section">
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username"
+               placeholder="nama@contoh.com" required>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" required>
+
+        <p id="form-error" role="alert"></p>
+        <button type="submit">Masuk</button>
+      </form>
+    </section>
+
+    <section id="welcome-section" hidden>
+      <p id="status" role="status"></p>
+      <dl>
+        <dt>Email</dt>
+        <dd id="user-email"></dd>
+        <dt>Nama</dt>
+        <dd id="user-name"></dd>
+        <dt>Role</dt>
+        <dd id="user-role"></dd>
+      </dl>
+      <button type="button" id="logout-button">Keluar</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
