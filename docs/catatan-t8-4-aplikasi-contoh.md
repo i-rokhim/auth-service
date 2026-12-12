@@ -1,6 +1,6 @@
 # Catatan T8.4: Aplikasi contoh yang memakai Auth Service
 
-Dikerjakan 11 sampai 12 Desember 2026. Pull request: #69 (kode aplikasi contoh) dan satu pull request lagi untuk contoh backend dan catatan ini.
+Dikerjakan 11 sampai 12 Desember 2026. Pull request: #69 (kode aplikasi contoh) dan #70 (contoh backend dan catatan ini).
 
 ## Hasil
 
@@ -17,7 +17,8 @@ Folder `examples/contoh-app`: `index.html`, `app.js`, `style.css`, dan `_headers
 
 ### Memasang situs kedua
 
-- Menu **Create application** di dashboard Cloudflare tidak lagi menampilkan pilihan Pages. Jalur **From Git repository** membuat sebuah Worker yang dibangun dari repo dan membutuhkan perintah deploy yang tidak kita ketahui untuk repo ini, jadi jalur itu tidak dipakai.
+- Menu **Create application** yang tampil di layar pada 12 Desember 2026 berisi empat pilihan: From Git repository (dengan submenu Continue with Artifacts, GitHub, dan GitLab), Start with Hello World!, Select a template, dan Upload your static files. Tidak ada pilihan bernama Pages di menu itu. Catatan T7.6 menyebut ada tautan kecil "Continue to Pages" untuk alur lama; tautan itu tidak dicari di sini, jadi belum diketahui apakah masih ada.
+- Jalur **From Git repository** membuka halaman bertuliskan "Configure your Worker project", yaitu Worker yang dibangun dari repo. Perintah deploy yang dibutuhkan untuk repo ini tidak kita ketahui, jadi jalur itu tidak dilanjutkan dan tidak ada yang di-deploy.
 - Dipakai **Upload your static files**: keempat file diseret satu per satu (bukan foldernya) supaya `index.html` dan `_headers` berada di akar situs. Nama Worker `auth-contoh-app`, sehingga alamatnya `auth-contoh-app.ikinkhim1.workers.dev`. Bagian `ikinkhim1` berasal dari subdomain akun Cloudflare dan terlihat di alamat.
 - Pengunggahan ini manual: situs tidak ikut berubah bila file di repo berubah, dan harus diunggah ulang.
 - Header dari `_headers` terbukti terbaca di server: `content-security-policy`, `permissions-policy`, `referrer-policy`, `x-content-type-options`, dan `x-frame-options` tampil dengan nilai yang sama seperti file.
@@ -46,9 +47,11 @@ Bukti di server (pemeriksaan awal CORS): asal baru menerima `access-control-allo
 - Server uji lokal di port 5174 sempat dijalankan dari folder utama proyek, sehingga yang tampil adalah daftar seluruh folder proyek (termasuk `.git`). Server hanya terbuka di 127.0.0.1 (komputer sendiri) dan dihentikan, lalu dijalankan ulang dari `examples/contoh-app`. Pelajaran: periksa ujung prompt sebelum menjalankan server.
 - `index.html` sempat tersimpan di `examples`, bukan di `examples/contoh-app`, dan dipindahkan.
 - Password uji terlupa, dan diatur ulang lewat Lupa password di frontend Auth Service. Aplikasi contoh sengaja tidak punya halaman lupa password, yang sekaligus menunjukkan batasan di panduan: tautan reset hanya mengarah ke satu frontend.
+- Teks hasil `git status` sempat tertempel ke terminal sebagai perintah. PowerShell menolaknya tanpa mengubah apa pun. Pelajaran: salin hanya perintah, bukan teks hasil.
 
 ## Belum teruji
 
 - Aplikasi contoh dipasang dengan unggahan manual, bukan dari repo, jadi belum ada pemasangan otomatis untuk aplikasi kedua.
 - Contoh backend hanya dicoba terhadap server production dari komputer sendiri, bukan dari server hosting.
 - Header keamanan di frontend Auth Service yang asli (selain CSP) belum dibaca satu per satu dari server.
+- Apakah jalur Pages lama masih tersedia di dashboard Cloudflare belum dicari.
