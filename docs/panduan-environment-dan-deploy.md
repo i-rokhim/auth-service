@@ -38,6 +38,18 @@ Aturan penting:
 
 Daftar lengkap contoh untuk komputer sendiri ada di `backend/.env.example`.
 
+## Pengaturan di dashboard Vercel yang bukan variabel
+
+Beberapa pengaturan penting hanya ada di dashboard, tidak di repo, jadi tidak ikut terbawa bila proyek Vercel dibuat ulang. Pengaturan ini harus diulang di proyek baru.
+
+| Pengaturan | Nilai | Letak | Alasan |
+|---|---|---|---|
+| Function Region | `sin1` (Singapore, Asia Pacific) | Settings → Functions → Function Regions | Wilayah bawaan proyek baru adalah `iad1` (Washington D.C.), jauh dari Neon di Singapura. Dengan `iad1`, login butuh sekitar 4 sampai 5 detik; dengan `sin1`, sekitar 1 detik (F9.1). Paket Hobby hanya boleh satu wilayah. |
+| Vercel Authentication (Deployment Protection) | Mati | Settings → Deployment Protection | API harus bisa dipanggil publik dari frontend. Perlindungan ada di Django (JWT, pembatas laju). |
+| Ignored Build Step | Only build production | Settings → Git | Pull request tidak memicu build preview, karena hanya Production yang punya variabel rahasia. |
+
+Perubahan wilayah fungsi, seperti variabel, baru berlaku setelah deployment baru (Redeploy). Wilayah yang sedang dipakai bisa dibaca dari header `X-Vercel-Id` (`curl.exe -sI <alamat backend>/api/v1/auth/profile/`): bagian kedua dari `sin1::sin1::...` adalah wilayah fungsi.
+
 ## Mengubah variabel
 
 1. Vercel → proyek `auth-service` → **Settings → Environment Variables**.
@@ -133,13 +145,14 @@ Dari browser: buka frontend, masuk dengan akun yang ada, dan lihat Console. Tida
 | Browser memblokir permintaan dengan alasan CORS | Asal belum ada di `DJANGO_CORS_ALLOWED_ORIGINS`, atau belum Redeploy | Tambahkan asal, lalu Redeploy |
 | Respons 429 | Pembatas laju per alamat IP (masuk 5 per menit, daftar 10 per jam, minta reset 5 per jam) | Tunggu, jangan mengulang percobaan |
 | Setiap panggilan dari luar dijawab "Protected by Vercel Authentication" | Deployment Protection Vercel aktif | Dimatikan di T7.5 supaya API bisa dipanggil publik. Perlindungan ada di Django |
-| Permintaan pertama lambat | Vercel dan database Neon bangun dari tidur (Neon tidur setelah 5 menit tanpa aktivitas) | Wajar, bukan galat |
+| Login selalu lambat (sekitar 4 sampai 5 detik, bukan hanya permintaan pertama) | Fungsi berjalan di `iad1` (Washington D.C.), jauh dari Neon di Singapura | Pindahkan Function Region ke `sin1` lalu Redeploy (F9.1) |
+| Permintaan pertama sesudah lama diam lebih lambat | Vercel dan database Neon bangun dari tidur (Neon tidur setelah 5 menit tanpa aktivitas) | Wajar. Selisihnya kecil (sekitar 0,4 detik pada pengukuran F9.1) |
 | `DATABASE_URL` yang disalin tidak terbaca (`False`) | Clipboard tertimpa perintah yang disalin dari chat | Ulangi dengan urutan di bagian migrasi |
 | Server uji lokal menampilkan daftar seluruh folder proyek | Server dijalankan dari folder utama | Hentikan (Ctrl+C), jalankan dari folder yang dimaksud |
 
 ## Batasan versi 1
 
-- Paket Hobby Vercel untuk pemakaian pribadi non-komersial. Backend berjalan sebagai fungsi serverless, jadi cache di memori tidak bertahan antar permintaan. Itu sebabnya cache pembatas laju disimpan di tabel database.
+- Paket Hobby Vercel untuk pemakaian pribadi non-komersial, dan hanya satu wilayah fungsi. Backend berjalan sebagai fungsi serverless, jadi cache di memori tidak bertahan antar permintaan. Itu sebabnya cache pembatas laju disimpan di tabel database.
 - Mengganti variabel tidak otomatis memicu deployment baru, dan setiap perubahan butuh Redeploy.
 - Aplikasi contoh di `examples/contoh-app` dipasang manual dengan unggah file di Cloudflare. Situs itu tidak ikut berubah bila file di repo berubah.
 
@@ -153,5 +166,5 @@ Dari browser: buka frontend, masuk dengan akun yang ada, dan lihat Console. Tida
 ## Dokumen terkait
 
 - `README.md`: menjalankan di komputer sendiri dan ringkasan variabel.
-- `docs/catatan-t7-3-database-neon.md`, `catatan-t7-5-deploy-vercel.md`, `catatan-t7-6-frontend-cloudflare.md`, `catatan-t7-7-email-brevo.md`, `catatan-t8-4-aplikasi-contoh.md`: riwayat dan alasan di balik tiap pengaturan.
+- `docs/catatan-t7-3-database-neon.md`, `catatan-t7-5-deploy-vercel.md`, `catatan-t7-6-frontend-cloudflare.md`, `catatan-t7-7-email-brevo.md`, `catatan-t8-4-aplikasi-contoh.md`, `catatan-f9-1-wilayah-fungsi-vercel.md`: riwayat dan alasan di balik tiap pengaturan.
 - `docs/panduan-integrasi.md`: memasang Auth Service ke aplikasi lain.
