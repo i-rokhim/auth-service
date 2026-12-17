@@ -1,0 +1,68 @@
+name: Pantau
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      paksa_gagal:
+        description: "Isi true untuk menguji bahwa kegagalan dilaporkan"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  pantau:
+    name: Pemeriksaan production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BACKEND: https://auth-service-auth21.vercel.app
+      FRONTEND: https://auth-service-afl.pages.dev
+    steps:
+      - name: Backend hidup (profil tanpa token harus 401)
+        if: always()
+        run: |
+          code=$(curl -s -o /dev/null -m 30 --retry 2 --retry-delay 5 -w "%{http_code}" "$BACKEND/api/v1/auth/profile/")
+          echo "profil: $code"
+          if [ "$code" != "401" ]; then
+            echo "::error::Backend tidak menjawab seperti biasa. Diharapkan 401, diterima $code."
+            exit 1
+          fi
+
+      - name: Database menjawab (login berisi kosong harus 400 atau 429)
+        if: always()
+        run: |
+          code=$(curl -s -o /dev/null -m 30 --retry 2 --retry-delay 5 -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' "$BACKEND/api/v1/auth/login/")
+          echo "login kosong: $code"
+          if [ "$code" != "400" ] && [ "$code" != "429" ]; then
+            echo "::error::Jalur yang menyentuh database tidak menjawab seperti biasa. Diharapkan 400 atau 429, diterima $code."
+            exit 1
+          fi
+
+      - name: Frontend hidup (halaman utama harus 200)
+        if: always()
+        run: |
+          code=$(curl -s -o /dev/null -m 30 --retry 2 --retry-delay 5 -w "%{http_code}" "$FRONTEND/")
+          echo "frontend: $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Frontend tidak menjawab seperti biasa. Diharapkan 200, diterima $code."
+            exit 1
+          fi
+
+      - name: Header keamanan frontend terpasang
+        if: always()
+        run: |
+          if ! curl -sI -m 30 --retry 2 --retry-delay 5 "$FRONTEND/" | grep -qi "^content-security-policy:"; then
+            echo "::error::Header content-security-policy tidak ditemukan di frontend."
+            exit 1
+          fi
+          echo "content-security-policy: ada"
+
+      - name: Uji kegagalan (hanya bila diminta)
+        if: ${{ inputs.paksa_gagal == 'true' }}
+        run: |
+          echo "::error::Kegagalan sengaja, untuk menguji laporan."
+          exit 1
