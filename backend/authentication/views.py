@@ -32,6 +32,12 @@ LoginResponse = inline_serializer(
     },
 )
 
+# Respons pendaftaran selalu sama, baik email baru maupun sudah terdaftar
+# (keputusan F9.4).
+REGISTER_MESSAGE = (
+    "Registration received. If you already have an account, we have emailed you."
+)
+
 
 def error_response(description, *examples):
     """Respons 400: pesan error dikelompokkan per kolom."""
@@ -47,8 +53,12 @@ def error_response(description, *examples):
         tags=["Autentikasi"],
         summary="Daftar akun baru",
         description=(
-            "Membuat akun dengan role user. Email disimpan huruf kecil dan "
-            "harus belum terdaftar. Dibatasi 10 permintaan per jam per alamat IP."
+            "Membuat akun dengan role user bila email belum terdaftar. Respons "
+            "selalu sama, baik email baru maupun sudah terdaftar, supaya tidak "
+            "bisa dipakai menebak email yang terdaftar. Bila email sudah "
+            "terdaftar, tidak ada akun baru dan pemiliknya dikirimi email "
+            "pemberitahuan. Email disimpan huruf kecil. Dibatasi 10 permintaan "
+            "per jam per alamat IP."
         ),
         examples=[
             OpenApiExample(
@@ -63,25 +73,23 @@ def error_response(description, *examples):
         ],
         responses={
             201: OpenApiResponse(
-                response=UserSerializer,
-                description="Akun dibuat. Password tidak pernah ada di respons.",
+                response=DetailSerializer,
+                description=(
+                    "Pendaftaran diterima. Pesannya sama untuk email baru dan "
+                    "email yang sudah terdaftar."
+                ),
                 examples=[
                     OpenApiExample(
-                        "Akun dibuat",
-                        value={
-                            "id": 1,
-                            "email": "budi@example.com",
-                            "name": "Budi",
-                            "role": "user",
-                        },
+                        "Pendaftaran diterima",
+                        value={"detail": REGISTER_MESSAGE},
                     ),
                 ],
             ),
             400: error_response(
                 "Data tidak valid. Pesan dikelompokkan per kolom.",
                 OpenApiExample(
-                    "Email sudah terdaftar",
-                    value={"email": ["user with this email already exists."]},
+                    "Format email salah",
+                    value={"email": ["Enter a valid email address."]},
                 ),
                 OpenApiExample(
                     "Password lemah",
@@ -106,8 +114,8 @@ class RegisterView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+        serializer.save()
+        return Response({"detail": REGISTER_MESSAGE}, status=status.HTTP_201_CREATED)
 
 
 @extend_schema_view(

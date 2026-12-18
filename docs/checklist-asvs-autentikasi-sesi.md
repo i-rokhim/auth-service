@@ -99,5 +99,5 @@ Kode G1 sampai G4 ada di `docs/pemetaan-acceptance-criteria.md` (T6.1).
 
 ## Butir yang tidak dinilai
 
-- Level 3: 6.3.5 sampai 6.3.8, 6.4.5, 6.4.6, 6.5.6 sampai 6.5.8, 6.6.4, 6.7.1, 6.7.2, dan 7.5.3. Catatan untuk 6.3.8: login dan reset password sudah menjawab sama untuk email terdaftar maupun tidak, tetapi registrasi menolak email yang sudah terdaftar dengan pesan jelas (`test_duplicate_email_is_rejected`).
+- Level 3: 6.3.5 sampai 6.3.8, 6.4.5, 6.4.6, 6.5.6 sampai 6.5.8, 6.6.4, 6.7.1, 6.7.2, dan 7.5.3. Catatan untuk 6.3.8: login, reset password, dan, sejak F9.4, registrasi menjawab sama untuk email terdaftar maupun tidak. Registrasi selalu membalas 201 dengan pesan yang sama, tidak membuat akun ganda, dan memberi tahu pemilik email lewat email (`test_duplicate_email_gets_same_response_as_new_email`, `test_duplicate_email_notifies_the_owner`). Selisih yang tersisa: waktu respons untuk email baru (hash password) dan email lama (kirim email) bisa berbeda, dan belum diukur.
 - Level 2 yang tidak berlaku karena fiturnya belum ada (MFA, autentikasi lewat jalur lain, penyedia identitas, federasi): 6.5.2 sampai 6.5.4, 6.6.1 sampai 6.6.3, 6.8.1 sampai 6.8.4, 7.1.3, 7.6.1, dan 7.6.2.

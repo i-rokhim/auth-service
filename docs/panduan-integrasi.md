@@ -97,7 +97,8 @@ async function logout() {
 
 Aturan yang perlu diikuti:
 
-- Pesan galat dari server ditampilkan apa adanya. Pada 400, pesan dikelompokkan per kolom, misalnya `{"email": ["user with this email already exists."]}`. Pada 401 login, bentuknya `{"detail": "..."}`.
+- Pesan galat dari server ditampilkan apa adanya. Pada 400, pesan dikelompokkan per kolom, misalnya `{"password": ["This password is too common."]}`. Pada 401 login, bentuknya `{"detail": "..."}`.
+- Pendaftaran selalu dijawab sama (201 dengan `detail`), baik email baru maupun email yang sudah terdaftar, dan tidak mengembalikan data pengguna. Aplikasi Anda tidak bisa dan tidak perlu membedakannya. Setelah pendaftaran, arahkan pengguna ke halaman masuk, dan tampilkan pesan netral seperti "Pendaftaran diterima. Silakan masuk. Jika Anda sudah punya akun, kami sudah mengirim email ke alamat itu."
 - Bila penukaran refresh token gagal, hapus token dan arahkan pengguna ke halaman masuk.
 - Jangan menaruh token di alamat (URL) atau di log.
 
@@ -105,7 +106,7 @@ Aturan yang perlu diikuti:
 
 | Metode | Alamat | Perlu token | Isi permintaan | Respons sukses |
 |---|---|---|---|---|
-| POST | `register/` | Tidak | `email`, `name`, `password` | 201, data pengguna |
+| POST | `register/` | Tidak | `email`, `name`, `password` | 201, `detail` (pesan sama untuk email baru dan email yang sudah terdaftar) |
 | POST | `login/` | Tidak | `email`, `password` | 200, `access`, `refresh`, `user` |
 | POST | `token/refresh/` | Tidak | `refresh` | 200, `access` baru |
 | POST | `logout/` | Ya | `refresh` | 204 |
@@ -160,7 +161,7 @@ Beberapa saran:
 | Token tidak memuat klaim audience (G10 di checklist keamanan) | Token dari Auth Service sah untuk semua aplikasi yang memakainya. Aplikasi tidak bisa membedakan untuk aplikasi mana sebuah token diterbitkan. |
 | Access token tetap berlaku sampai 15 menit setelah logout (G7) | Setelah logout, refresh token langsung dicabut, tetapi access token yang sudah beredar bisa dipakai sampai habis. |
 | Refresh token tidak dirotasi (G8) | Refresh token yang sama dipakai berulang sampai habis 7 hari atau dicabut lewat logout, ganti password, atau reset password. |
-| Semua pengguna berbagi satu daftar akun | Email yang sama tidak bisa dipakai mendaftar dua kali, dan akun yang dibuat dari aplikasi mana pun sama. |
+| Semua pengguna berbagi satu daftar akun | Email yang sama tidak bisa dipakai mendaftar dua kali, dan akun yang dibuat dari aplikasi mana pun sama. Pendaftaran ulang dengan email yang sudah ada tidak membuat akun baru dan tidak mengubah akun lama. Pemilik akun diberi tahu lewat email. |
 | Pesan galat dari server berbahasa Inggris | Terjemahkan di aplikasi Anda bila perlu, atau tampilkan apa adanya. |
 
 ## Yang belum teruji

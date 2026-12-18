@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from authentication.views import REGISTER_MESSAGE
 from users.models import User
 
 PASSWORD = "Kata-Sandi-Kuat-2026"
@@ -35,23 +36,21 @@ class RegisterValidationTests(APITestCase):
         response = self.post_register(email="Dua@Example.COM")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data["email"], "dua@example.com")
+        self.assertEqual(response.data, {"detail": REGISTER_MESSAGE})
         self.assertTrue(User.objects.filter(email="dua@example.com").exists())
 
     def test_email_with_surrounding_spaces_is_trimmed(self):
         response = self.post_register(email="  dua@example.com  ")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data["email"], "dua@example.com")
+        self.assertEqual(response.data, {"detail": REGISTER_MESSAGE})
+        self.assertTrue(User.objects.filter(email="dua@example.com").exists())
 
-    def test_duplicate_email_with_different_case_is_rejected(self):
+    def test_duplicate_email_with_different_case_creates_no_account(self):
         response = self.post_register(email="BUDI@Example.com")
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(
-            response.data,
-            {"email": ["user with this email already exists."]},
-        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data, {"detail": REGISTER_MESSAGE})
         self.assertEqual(User.objects.count(), 1)
 
     def test_password_longer_than_limit_is_rejected(self):

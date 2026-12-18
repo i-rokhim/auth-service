@@ -2,6 +2,8 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from authentication.views import REGISTER_MESSAGE
+
 EMAIL = "alur@example.com"
 PASSWORD = "Kata-Sandi-Kuat-2026"
 NEW_PASSWORD = "Kata-Sandi-Baru-2026"
@@ -21,7 +23,7 @@ class AccountLifecycleTests(APITestCase):
             {"email": EMAIL, "name": "Alur", "password": PASSWORD},
         )
         self.assertEqual(registered.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(registered.data["email"], EMAIL)
+        self.assertEqual(registered.data, {"detail": REGISTER_MESSAGE})
         self.assertNotIn("password", registered.data)
 
         # 2. Masuk dengan akun itu.

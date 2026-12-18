@@ -1,9 +1,11 @@
+from typing import ClassVar
+
 from django.conf import settings
 from django.contrib.auth import password_validation
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers
@@ -62,19 +64,34 @@ def send_reset_email(user):
     )
 
 
+def send_existing_account_email(user):
+    """Memberi tahu pemilik akun bahwa ada yang mencoba mendaftar dengan emailnya."""
+    send_mail(
+        "Percobaan mendaftar di Auth Service",
+        f"Halo {user.name},\n\n"
+        "Seseorang mencoba mendaftar di Auth Service memakai email ini, tetapi "
+        "akun dengan email ini sudah ada, jadi tidak ada akun baru yang dibuat.\n\n"
+        f"Jika itu Anda, masuk saja di {settings.FRONTEND_URL}. Jika lupa "
+        "password, gunakan tautan lupa password di halaman masuk.\n\n"
+        "Jika bukan Anda, abaikan email ini.",
+        None,
+        [user.email],
+    )
+
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = password_field()
 
     class Meta:
         model = User
         fields = ("email", "name", "password")
+        # Aturan unik bawaan model dimatikan: pesan "sudah terdaftar" akan
+        # membocorkan email mana yang punya akun (keputusan F9.4).
+        extra_kwargs: ClassVar[dict] = {"email": {"validators": []}}
 
     def validate_email(self, value):
-        # Email disimpan huruf kecil, jadi cek duplikat tidak membedakan huruf.
-        email = value.lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError("user with this email already exists.")
-        return email
+        # Email disimpan huruf kecil.
+        return value.lower()
 
     def validate(self, attrs):
         user = User(email=attrs["email"], name=attrs["name"])
@@ -86,8 +103,24 @@ class RegisterSerializer(serializers.ModelSerializer):
             ) from error
         return attrs
 
-    def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+    def save(self, **kwargs):
+        """Membuat akun bila email baru; bila sudah ada, memberi tahu pemiliknya.
+
+        Hasilnya tidak mengembalikan apa pun supaya view tidak bisa
+        membedakan kedua kasus itu.
+        """
+        email = self.validated_data["email"]
+        existing = User.objects.filter(email__iexact=email).first()
+        if existing is None:
+            try:
+                with transaction.atomic():
+                    User.objects.create_user(**self.validated_data)
+                return
+            except IntegrityError:
+                # Pendaftaran lain dengan email sama baru saja selesai.
+                existing = User.objects.filter(email__iexact=email).first()
+        if existing is not None and existing.is_active:
+            send_existing_account_email(existing)
 
 
 class LoginSerializer(TokenObtainPairSerializer):
