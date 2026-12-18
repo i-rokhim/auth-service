@@ -7,9 +7,12 @@ const notice = document.getElementById('notice');
 const button = form.querySelector('button');
 
 // Pesan dari halaman Daftar dan halaman Ganti password.
+// Pesan pendaftaran sengaja sama untuk email baru dan email yang sudah
+// terdaftar, supaya tidak membocorkan email mana yang punya akun (F9.4).
 const query = new URLSearchParams(window.location.search);
 if (query.get('registered')) {
-  notice.textContent = 'Akun berhasil dibuat. Silakan masuk.';
+  notice.textContent =
+    'Pendaftaran diterima. Silakan masuk. Jika Anda sudah punya akun, kami sudah mengirim email ke alamat itu.';
 } else if (query.get('changed')) {
   notice.textContent = 'Password berhasil diganti. Silakan masuk dengan password baru.';
 }
