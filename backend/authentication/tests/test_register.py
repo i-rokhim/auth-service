@@ -95,6 +95,18 @@ class RegisterTests(APITestCase):
         self.assertIn("password", response.data)
         self.assertFalse(User.objects.filter(email="budi@example.com").exists())
 
+    def test_password_similar_to_name_is_rejected(self):
+        self.payload.update({"name": "Budi Santoso", "password": "budisantoso"})
+
+        response = self.client.post(self.url, self.payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.data["password"],
+            ["The password is too similar to the name."],
+        )
+        self.assertFalse(User.objects.filter(email="budi@example.com").exists())
+
     def test_invalid_email_is_rejected(self):
         self.payload["email"] = "bukan-email"
 
