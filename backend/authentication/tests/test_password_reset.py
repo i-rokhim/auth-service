@@ -261,6 +261,21 @@ class PasswordResetConfirmTests(APITestCase):
         retry = self.post_confirm()
         self.assertEqual(retry.status_code, status.HTTP_200_OK)
 
+    def test_password_similar_to_name_is_rejected_and_link_stays_valid(self):
+        self.user.name = "Budi Santoso"
+        self.user.save()
+
+        similar = self.post_confirm(password="budisantoso")
+
+        self.assertEqual(similar.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            similar.data["new_password"],
+            ["The password is too similar to the name."],
+        )
+        self.assert_password_unchanged()
+        retry = self.post_confirm()
+        self.assertEqual(retry.status_code, status.HTTP_200_OK)
+
     def test_link_is_checked_before_password_strength(self):
         response = self.post_confirm(token="salah-token", password="12345678")
 
