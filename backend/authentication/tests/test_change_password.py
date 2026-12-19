@@ -94,6 +94,17 @@ class ChangePasswordTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("new_password", response.data)
 
+    def test_new_password_similar_to_name_is_rejected(self):
+        self.user.name = "Budi Santoso"
+        self.user.save()
+
+        response = self.post_change(new="budisantoso")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("new_password", response.data)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
+
     def test_missing_fields_are_rejected(self):
         response = self.client.post(self.url, {}, format="json")
 
